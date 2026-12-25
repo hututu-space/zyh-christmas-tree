@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="aurora">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>noel.js — 极光星光粒子圣诞树</title>
+  <link rel="stylesheet" href="css/style.css?v=20261224j">
+</head>
+<body>
+  <canvas id="gl-canvas" aria-hidden="true"></canvas>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <div id="ui-layer">
+    <!-- Top-left: noel.js live code panel -->
+    <section id="code-panel" aria-label="noel.js 实时编排代码">
+      <div class="code-header">
+        <span class="code-filename">noel.js</span>
+        <span class="code-rule" aria-hidden="true"></span>
+      </div>
+      <div id="code-viewport" class="code-viewport">
+        <ol id="code-lines" class="code-lines"></ol>
+      </div>
+    </section>
+
+    <!-- Top-right: Starlight Overlook toggle (reveals at Act 8) with DawnUI star-spark -->
+    <button
+      id="btn-overlook"
+      class="glass-pill pill-overlook ui-interactive is-gated"
+      type="button"
+      aria-pressed="false"
+      title="切换星海远眺全景视角"
+    >
+      <span class="pill-label">星海远眺</span>
+      <span class="dawn-star-spark" aria-hidden="true">
+        <svg class="star-outline" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M7.65 2.00 Q8.00 1.20 8.35 2.00 L9.66 5.02 Q9.93 5.65 10.60 5.71 L13.88 6.02 Q14.75 6.11 14.10 6.68 L11.63 8.86 Q11.12 9.31 11.27 9.98 L11.98 13.19 Q12.17 14.04 11.42 13.60 L8.58 11.92 Q8.00 11.58 7.42 11.92 L4.58 13.60 Q3.83 14.04 4.02 13.19 L4.73 9.98 Q4.88 9.31 4.37 8.86 L1.90 6.68 Q1.25 6.11 2.12 6.02 L5.40 5.71 Q6.07 5.65 6.34 5.02 Z"/>
+        </svg>
+        <svg class="star-filled" viewBox="0 0 16 16" width="13" height="13" fill="currentColor">
+          <path d="M7.65 2.00 Q8.00 1.20 8.35 2.00 L9.66 5.02 Q9.93 5.65 10.60 5.71 L13.88 6.02 Q14.75 6.11 14.10 6.68 L11.63 8.86 Q11.12 9.31 11.27 9.98 L11.98 13.19 Q12.17 14.04 11.42 13.60 L8.58 11.92 Q8.00 11.58 7.42 11.92 L4.58 13.60 Q3.83 14.04 4.02 13.19 L4.73 9.98 Q4.88 9.31 4.37 8.86 L1.90 6.68 Q1.25 6.11 2.12 6.02 L5.40 5.71 Q6.07 5.65 6.34 5.02 Z"/>
+        </svg>
+        <i></i><i></i><i></i><i></i><i></i><i></i>
+      </span>
+    </button>
+
+    <!-- Flowing calligraphic Merry Christmas (glides bottom-center -> top-left in Overlook) -->
+    <h1 id="merry-title" class="merry-title" aria-label="Merry Christmas">
+      <span class="merry-glow" aria-hidden="true">Merry Christmas</span>
+      <span class="merry-ink">Merry Christmas</span>
+    </h1>
+
+    <!-- Lower-right floating poetic blessing -->
+    <aside id="blessing-card" class="blessing-card" aria-label="圣诞祝福">
+      <h2 id="blessing-title" class="blessing-title">TO: 张翼航</h2>
+      <div class="blessing-divider" aria-hidden="true">
+        <span id="blessing-crest" class="blessing-crest">
+          <svg viewBox="0 0 18 18" width="13" height="13" fill="none">
+            <path d="M9 1.2L10.35 6.45L15.6 7.8L10.35 9.15L9 14.4L7.65 9.15L2.4 7.8L7.65 6.45Z" fill="currentColor"/>
+            <circle cx="14.2" cy="13.4" r="1.1" fill="var(--accent-secondary)" opacity="0.85"/>
+          </svg>
+        </span>
+        <div id="blessing-rule" class="blessing-rule"></div>
+      </div>
+      <div id="blessing-lines" class="blessing-lines"></div>
+    </aside>
+
+    <!-- DawnUI Toast Stack notification container -->
+    <div id="hud-hint" class="hud-hint dawn-toast-stack" role="status" aria-live="polite"></div>
+
+    <!-- Pre-start delicate frosted-ice invitation pill (DawnUI squash-play) -->
+    <div id="start-prompt" class="start-prompt" role="button" tabindex="0" aria-label="点击播放，听原声">
+      <span class="start-prompt-icon" aria-hidden="true">
+        <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor">
+          <path d="M5.2 3.1a.7.7 0 0 1 1.05-.6l6.7 4.4a.7.7 0 0 1 0 1.2l-6.7 4.4A.7.7 0 0 1 5.2 11.9V3.1z"/>
+        </svg>
+      </span>
+      <span class="start-prompt-text">点击播放，听原声</span>
+      <span class="start-prompt-flake" aria-hidden="true">
+        <svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
+          <path d="M8 2v12M2.8 5l10.4 6M13.2 5L2.8 11"/>
+        </svg>
+      </span>
+    </div>
+
+    <!-- Bottom-left: Theme switcher capsule (DawnUI gooey-tab-bar) -->
+    <div id="theme-switcher" class="theme-switcher ui-interactive" role="group" aria-label="主题切换">
+      <button
+        type="button"
+        class="theme-seg-btn"
+        data-theme-btn="pink"
+        aria-pressed="false"
+      >
+        <svg class="seg-icon" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round">
+          <path d="M8 1.6L9.4 6L13.8 7.4L9.4 8.8L8 13.2L6.6 8.8L2.2 7.4L6.6 6Z"/>
+        </svg>
+        <span>粉色星河</span>
+      </button>
+      <button
+        type="button"
+        class="theme-seg-btn is-active"
+        data-theme-btn="aurora"
+        aria-pressed="true"
+      >
+        <svg class="seg-icon" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round">
+          <path d="M8 1.8v12.4M2.6 4.9l10.8 6.2M13.4 4.9L2.6 11.1"/>
+        </svg>
+        <span>极光烟花</span>
+      </button>
+    </div>
+
+    <!-- Bottom-right: Control dock -->
+    <nav id="control-dock" class="control-dock ui-interactive" aria-label="控制栏">
+      <button
+        id="btn-studio"
+        class="glass-pill dock-btn is-gated"
+        type="button"
+        popovertarget="studio-panel"
+        aria-expanded="false"
+        aria-controls="studio-panel"
+        title="打开极光调色台"
+      >
+        <svg class="dock-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6.4 3.4h3.2v1.4H6.4z"/>
+          <path d="M8 1.8v1.6"/>
+          <circle cx="8" cy="9.4" r="4.6"/>
+          <path d="M4.2 9.4c2.1-1.3 5.5 1.3 7.6 0"/>
+        </svg>
+        <span class="dock-label">调色</span>
+      </button>
+      <button
+        id="btn-audio"
+        class="glass-pill dock-btn"
+        type="button"
+        aria-pressed="false"
+        title="切换原声音乐"
+      >
+        <span class="dawn-bell-ic" aria-hidden="true">
+          <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.2 10.6V6.7a3.8 3.8 0 0 1 7.6 0v3.9l1.2 1.3H3z"/>
+            <path d="M6.6 13.7a1.5 1.5 0 0 0 2.8 0"/>
+            <circle cx="8" cy="2.1" r="0.85" fill="currentColor" stroke="none"/>
+          </svg>
+        </span>
+        <span class="dawn-eq" id="audio-eq" aria-hidden="true">
+          <i></i><i></i><i></i><i></i>
+        </span>
+        <span class="dock-label" id="audio-label">音乐</span>
+      </button>
+      <button
+        id="btn-replay"
+        class="glass-pill dock-btn"
+        type="button"
+        title="重新播放完整 10 幕动画"
+      >
+        <span class="dawn-rewind-ic" aria-hidden="true">
+          <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3.2 7.8A4.8 4.8 0 1 1 4.6 11.4"/>
+            <path d="M2.6 5.2l.6 2.8 2.8-.6"/>
+          </svg>
+        </span>
+        <span class="dock-label">重播</span>
+      </button>
+    </nav>
+
+    <!-- Native Top-Layer Popover Studio Customizer -->
+    <section
+      id="studio-panel"
+      class="studio-panel ui-interactive"
+      popover="auto"
+      role="dialog"
+      aria-label="极光调色台"
+      aria-hidden="true"
+    >
+      <div class="studio-garland" aria-hidden="true">
+        <svg viewBox="0 0 332 22" preserveAspectRatio="none" width="100%" height="22">
+          <path d="M0 3 Q 42 15, 84 4 T 168 4 T 252 4 T 332 5" fill="none" stroke="rgba(110,231,183,0.34)" stroke-width="1.5"/>
+          <path d="M12 6l-3 5M24 9l-2 5M54 11l3 5M74 6l2 5M114 10l-2 5M142 7l2 5M190 10l-2 5M222 8l2 5M270 11l-2 5M304 8l2 5" fill="none" stroke="rgba(52,211,153,0.28)" stroke-width="1.1" stroke-linecap="round"/>
+          <circle class="garland-bulb b1" cx="42" cy="10" r="2.4"/>
+          <circle class="garland-bulb b2" cx="104" cy="9" r="2.2"/>
+          <circle class="garland-bulb b3" cx="168" cy="5.5" r="2.6"/>
+          <circle class="garland-bulb b4" cx="232" cy="9.5" r="2.2"/>
+          <circle class="garland-bulb b5" cx="294" cy="10" r="2.4"/>
+        </svg>
+      </div>
+      <header class="studio-header">
+        <div class="studio-title-wrap">
+          <svg class="studio-star-icon" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+            <path d="M8 0.8L9.5 6.2L15 7.8L9.5 9.4L8 15L6.5 9.4L1 7.8L6.5 6.2Z" fill="currentColor"/>
+          </svg>
+          <h3 class="studio-title">极光调色台</h3>
+        </div>
+        <div class="studio-header-actions">
+          <button id="btn-studio-reset" class="studio-mini-btn" type="button">重置默认</button>
+          <button id="btn-studio-close" class="studio-close-btn" type="button" aria-label="关闭调色面板">&times;</button>
+        </div>
+      </header>
+
+      <div class="studio-body">
+        <div class="studio-section">
+          <div class="studio-label">主题预设</div>
+          <div class="preset-grid" role="group" aria-label="主题预设">
+            <button type="button" class="preset-chip is-active" data-preset="aurora">极光烟花</button>
+            <button type="button" class="preset-chip" data-preset="pink">粉色星河</button>
+            <button type="button" class="preset-chip" data-preset="emerald">翡翠暖金</button>
+            <button type="button" class="preset-chip" data-preset="sapphire">星钻极夜</button>
+          </div>
+        </div>
+
+        <div class="studio-section">
+          <div class="studio-label">光影与粒子参数</div>
+          <div class="slider-list">
+            <label class="slider-row" for="slider-hue">
+              <span class="slider-name">色相偏移</span>
+              <span class="liquid-fader-wrap">
+                <span class="liquid-fader-track" aria-hidden="true"><span class="liquid-fader-fill"></span><span class="liquid-fader-sheen"></span></span>
+                <input id="slider-hue" type="range" min="-180" max="180" step="1" value="0">
+              </span>
+              <span class="slider-val" id="val-hue">0°</span>
+            </label>
+            <label class="slider-row" for="slider-aurora">
+              <span class="slider-name">极光强度</span>
+              <span class="liquid-fader-wrap">
+                <span class="liquid-fader-track" aria-hidden="true"><span class="liquid-fader-fill"></span><span class="liquid-fader-sheen"></span></span>
+                <input id="slider-aurora" type="range" min="0.2" max="1.8" step="0.05" value="1">
+              </span>
+              <span class="slider-val" id="val-aurora">1.00x</span>
+            </label>
+            <label class="slider-row" for="slider-bloom">
+              <span class="slider-name">星光辉度</span>
+              <span class="liquid-fader-wrap">
+                <span class="liquid-fader-track" aria-hidden="true"><span class="liquid-fader-fill"></span><span class="liquid-fader-sheen"></span></span>
+                <input id="slider-bloom" type="range" min="0.4" max="1.8" step="0.05" value="1">
+              </span>
+              <span class="slider-val" id="val-bloom">1.00x</span>
+            </label>
+            <label class="slider-row" for="slider-snow">
+              <span class="slider-name">飘雪密度</span>
+              <span class="liquid-fader-wrap">
+                <span class="liquid-fader-track" aria-hidden="true"><span class="liquid-fader-fill"></span><span class="liquid-fader-sheen"></span></span>
+                <input id="slider-snow" type="range" min="0" max="2" step="0.05" value="2">
+              </span>
+              <span class="slider-val" id="val-snow">2.00x</span>
+            </label>
+            <label class="slider-row" for="slider-ribbon">
+              <span class="slider-name">光带流速</span>
+              <span class="liquid-fader-wrap">
+                <span class="liquid-fader-track" aria-hidden="true"><span class="liquid-fader-fill"></span><span class="liquid-fader-sheen"></span></span>
+                <input id="slider-ribbon" type="range" min="0.2" max="2.5" step="0.05" value="1">
+              </span>
+              <span class="slider-val" id="val-ribbon">1.00x</span>
+            </label>
+            <label class="slider-row" for="slider-volume">
+              <span class="slider-name">原声音量</span>
+              <span class="liquid-fader-wrap">
+                <span class="liquid-fader-track" aria-hidden="true"><span class="liquid-fader-fill"></span><span class="liquid-fader-sheen"></span></span>
+                <input id="slider-volume" type="range" min="0" max="1" step="0.01" value="0.85">
+              </span>
+              <span class="slider-val" id="val-volume">85%</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="studio-section">
+          <div class="studio-label">画质模式</div>
+          <div class="quality-group" id="quality-group" role="group" aria-label="画质模式">
+            <button type="button" class="quality-btn is-active" data-quality="2k" aria-pressed="true">2K 超清</button>
+            <button type="button" class="quality-btn" data-quality="hd" aria-pressed="false">1080P</button>
+            <button type="button" class="quality-btn" data-quality="smooth" aria-pressed="false">流畅</button>
+          </div>
+        </div>
+
+        <div class="studio-section">
+          <div class="studio-label">节日互动</div>
+          <div class="action-row">
+            <button id="btn-trigger-skytext" class="studio-action-btn" type="button">绽放「圣诞快乐」</button>
+            <button id="btn-trigger-salvo" class="studio-action-btn" type="button">漫天烟花齐放</button>
+            <button id="btn-export-wallpaper" class="studio-action-btn studio-export-btn" type="button">保存 2K 壁纸</button>
+          </div>
+        </div>
+
+        <div id="studio-custom-text-section" class="studio-section" hidden>
+          <div class="studio-label">定制文字与祝福</div>
+          <div class="input-group">
+            <label class="field-label" for="input-sky-text">天空粒子文字</label>
+            <div class="skytext-input-row">
+              <input id="input-sky-text" class="studio-input" type="text" maxlength="12" value="圣诞快乐" placeholder="输入天空粒子文字">
+              <button id="btn-apply-skytext" class="studio-mini-btn" type="button">绽放</button>
+            </div>
+          </div>
+          <div class="input-group">
+            <label class="field-label" for="input-blessing-title">祝福抬头</label>
+            <input id="input-blessing-title" class="studio-input" type="text" maxlength="32" value="TO: 张翼航" placeholder="TO: 张翼航">
+          </div>
+          <div class="input-group">
+            <label class="field-label" for="input-blessing-body">祝福正文</label>
+            <textarea id="input-blessing-body" class="studio-textarea" rows="4" maxlength="220"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <audio id="bgm-audio" src="audio/bgm.mp3" preload="auto" loop playsinline></audio>
+
+  <script defer src="js/core.js?v=20261224j"></script>
+  <script defer src="js/gl-scene.js?v=20261224j"></script>
+  <script defer src="js/fx-canvas.js?v=20261224j"></script>
+  <script defer src="js/dawn-ui.js?v=20261224j"></script>
+  <script defer src="js/ui-audio.js?v=20261224j"></script>
+  <script defer src="js/main.js?v=20261224j"></script>
+</body>
+</html>
